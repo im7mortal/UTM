@@ -356,3 +356,50 @@ func TestFromLatLonNorwayLat64Boundary(t *testing.T) {
 		t.Errorf("FromLatLon(63.99,3) letter = %q, want \"V\"", letter2)
 	}
 }
+
+func TestFromLatLonEquatorNorthernFlag(t *testing.T) {
+	t.Parallel()
+
+	e, n, zone, letter, err := UTM.FromLatLon(0.0, 0.0, true)
+	if err != nil {
+		t.Fatalf("FromLatLon(0, 0, true) returned unexpected error: %v", err)
+	}
+	if letter != "N" {
+		t.Errorf("FromLatLon(0, 0, true) letter = %q, want \"N\"", letter)
+	}
+	if n != 0 {
+		t.Errorf("FromLatLon(0, 0, true) northing = %v, want 0", n)
+	}
+	rtLat, rtLon, err := UTM.ToLatLon(e, n, zone, letter)
+	if err != nil {
+		t.Fatalf("ToLatLon round-trip failed: %v", err)
+	}
+	if math.Abs(rtLat) > 1e-6 || math.Abs(rtLon) > 1e-6 {
+		t.Errorf("ToLatLon round-trip got (%v, %v), want (0, 0)", rtLat, rtLon)
+	}
+}
+
+func TestFromLatLonNorwayLon12Boundary(t *testing.T) {
+	t.Parallel()
+
+	// MGRS zone 32V covers lon in [3, 12); lon == 12 belongs to zone 33.
+	_, _, zone12, letter12, err := UTM.FromLatLon(60.0, 12.0, false)
+	if err != nil {
+		t.Fatalf("FromLatLon(60, 12, false) returned unexpected error: %v", err)
+	}
+	if zone12 != 33 {
+		t.Errorf("FromLatLon(60, 12, false) zone = %d, want 33", zone12)
+	}
+	if letter12 != "V" {
+		t.Errorf("FromLatLon(60, 12, false) letter = %q, want \"V\"", letter12)
+	}
+
+	// Just west of 12E remains in Norway zone 32V.
+	_, _, zoneWest, letterWest, err := UTM.FromLatLon(60.0, 11.99, false)
+	if err != nil {
+		t.Fatalf("FromLatLon(60, 11.99, false) returned unexpected error: %v", err)
+	}
+	if zoneWest != 32 || letterWest != "V" {
+		t.Errorf("FromLatLon(60, 11.99, false) = (%d, %q), want (32, \"V\")", zoneWest, letterWest)
+	}
+}

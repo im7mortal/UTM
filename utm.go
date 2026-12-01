@@ -227,7 +227,7 @@ func FromLatLon(latitude, longitude float64, northern bool) (
 
 	if northern {
 		// N north, S south
-		if latitude > 0 {
+		if latitude >= 0 {
 			zoneLetter = "N"
 		} else {
 			zoneLetter = "S"
@@ -280,9 +280,9 @@ func latLonToZoneNumber(latitude float64, longitude float64) int {
 	// of the out-of-range zone 61.
 	longitude = math.Mod(longitude+540, 360) - 180
 
-	// MGRS band V is half-open [56, 64); at lat == 64 (band W) the Norway
-	// zone-32V western extension does not apply, so use latitude < 64.
-	if 56 <= latitude && latitude < 64 && 3 <= longitude && longitude <= 12 {
+	// MGRS band V is half-open [56, 64) and Norway zone 32V covers lon in [3, 12);
+	// at lat == 64 (band W) or lon == 12 (zone 33), the extension does not apply.
+	if 56 <= latitude && latitude < 64 && 3 <= longitude && longitude < 12 {
 		return 32
 	}
 
